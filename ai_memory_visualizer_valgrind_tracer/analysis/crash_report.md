@@ -1,5 +1,9 @@
 # Crash Report: crash_example.c
 
+**AI usage:** an LLM assistant was used to generate a first draft of the analysis.
+Every claim was checked against the source code, the program output and the
+Valgrind output; errors found in the AI output are documented in the corrections section.
+
 ## 1. Description of the crash
 
 - **Program:** `crash_example` (compiled with `-Wall -Wextra -Werror -pedantic -std=gnu89 -g`).
