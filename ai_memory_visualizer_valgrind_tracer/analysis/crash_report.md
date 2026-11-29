@@ -64,9 +64,26 @@ which ignores that signal.
 
 ## 4. Critique of AI explanations
 
-- **AI said:** (paste the exact AI sentence here)
-- **Assessment:** correct / speculative / incorrect
-- **Reason:** ...
+The AI was asked: "This program crashes with a segmentation fault. What are the
+possible causes and possible fixes?"
+
+| AI claim | Assessment | Reason |
+|----------|------------|--------|
+| "`allocate_numbers(0)` hits `if (n <= 0) return NULL;`, so `nums` is `NULL`. Executing `nums[0] = 42;` immediately dereferences `NULL`." | **Correct** | This is the actual root cause and matches the Valgrind evidence (invalid write of size 4 at address 0x0, line 32). |
+| "Even if `n` were positive, `malloc` can return `NULL` on allocation failure." | **Speculative** | A real defect in the code, but not a cause of this crash: `malloc` is never called in this run. Valgrind reports `1 allocs`, which is the stdout buffer; if `allocate_numbers` had called `malloc` there would be 2. |
+| "Out-of-bounds write risk if `n` changes: writing to indices `>= n` would be out of bounds." | **Incorrect / irrelevant** | No index `>= n` is ever written. The AI itself admits `nums[0]` is valid whenever `n >= 1`, so this "cause" cannot produce this crash. |
+| Presenting the crash as having several "possible causes" | **Misleading** | The crash is deterministic and has exactly one cause: `n == 0` makes the function return `NULL`, and `main` dereferences it unchecked. A list of possibilities treats a fully explainable fault as uncertain. |
+| Fix 1 message: "safe handling of NULL / zero-length allocation" | **Incorrect wording** | There is no zero-length allocation: `allocate_numbers` returns before reaching `malloc`. |
+| Fix 1: check `if (!nums)` in `main` | **Correct** | This fixes the defect where it is: in the caller that ignores the failure signal. |
+| Fix 2: "set `n` to at least 1" | **Hides the bug** | Avoids the crash for this input only; any later call with `n <= 0` would crash again unless the check from Fix 1 is kept. |
+| Fix 3: distinguish "zero elements" from "allocation failed" | **Correct** | Valid design improvement: today `NULL` means two different things. |
+
+**Omissions in the AI answer:**
+- It never says where the memory is: `nums` is a stack variable in `main` holding
+  `NULL`, and the target address `0x0` is neither stack nor heap.
+- It does not explain why the fault is deterministic: Linux never maps page 0, so a
+  write to address 0 always traps.
+- It does not name the CERT rule (EXP34-C, do not dereference null pointers).
 
 ## 5. Suggested fix (optional, not applied)
 
